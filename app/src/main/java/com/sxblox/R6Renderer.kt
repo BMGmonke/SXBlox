@@ -73,42 +73,74 @@ class R6Renderer : GLSurfaceView.Renderer {
     private fun speed() = when (mode) { "run" -> 2.7f; "walk" -> 1.45f; "climb" -> 1.8f; "swim" -> 1.2f; else -> 1f }
 
     private fun drawRig(t: Float, w: Float) {
-        val torso = FloatArray(16); Matrix.setIdentityM(torso, 0)
-        Matrix.translateM(torso, 0, 0f, 1.43f, 0f)
-        val armL: Float; val armR: Float; val elbowL: Float; val elbowR: Float
-        val legL: Float; val legR: Float; val kneeL: Float; val kneeR: Float
+        val rig = FloatArray(16)
+        Matrix.setIdentityM(rig, 0)
+        Matrix.translateM(rig, 0, 0f, 1.43f, 0f)
+
+        val armL: Float
+        val armR: Float
+        val legL: Float
+        val legR: Float
         when (mode) {
             "walk", "run" -> {
-                val a = if (mode == "run") 48f else 30f
-                armL = w * a; armR = -w * a; elbowL = if (mode == "run") 22f else 8f; elbowR = elbowL
-                legL = -w * a; legR = w * a
-                kneeL = maxOf(0f, w) * if (mode == "run") 62f else 28f
-                kneeR = maxOf(0f, -w) * if (mode == "run") 62f else 28f
+                val swing = if (mode == "run") 48f else 30f
+                armL = w * swing
+                armR = -w * swing
+                legL = -w * swing
+                legR = w * swing
             }
-            "jump" -> { armL = -145f; armR = -145f; elbowL = -25f; elbowR = -25f; legL = 18f; legR = -18f; kneeL = 42f; kneeR = 42f }
-            "fall" -> { armL = -95f; armR = -95f; elbowL = 12f; elbowR = -12f; legL = 18f; legR = -18f; kneeL = 24f; kneeR = 24f }
-            "climb" -> { armL = w * 48f; armR = -w * 48f; elbowL = -28f; elbowR = -28f; legL = -w * 38f; legR = w * 38f; kneeL = 32f; kneeR = 32f }
-            "swim" -> { armL = w * 55f - 25f; armR = -w * 55f - 25f; elbowL = -35f; elbowR = -35f; legL = -w * 28f; legR = w * 28f; kneeL = 20f; kneeR = 20f }
-            "swim_idle" -> { armL = -28f; armR = -28f; elbowL = -35f; elbowR = -35f; legL = 8f; legR = -8f; kneeL = 18f; kneeR = 18f }
-            "sit" -> { armL = -8f; armR = -8f; elbowL = -18f; elbowR = -18f; legL = -82f; legR = -82f; kneeL = 88f; kneeR = 88f }
-            "tool" -> { armL = 0f; armR = -72f; elbowL = 0f; elbowR = -42f; legL = 0f; legR = 0f; kneeL = 0f; kneeR = 0f }
-            "land" -> { armL = -18f; armR = -18f; elbowL = -12f; elbowR = -12f; legL = 0f; legR = 0f; kneeL = 42f; kneeR = 42f }
-            else -> { armL = 2f * sin(t * 1.7f); armR = -armL; elbowL = 4f; elbowR = 4f; legL = 0f; legR = 0f; kneeL = 0f; kneeR = 0f }
+            "jump" -> { armL = -145f; armR = -145f; legL = 18f; legR = -18f }
+            "fall" -> { armL = -95f; armR = -95f; legL = 18f; legR = -18f }
+            "climb" -> { armL = w * 48f - 25f; armR = -w * 48f - 25f; legL = -w * 38f; legR = w * 38f }
+            "swim" -> { armL = w * 55f - 25f; armR = -w * 55f - 25f; legL = -w * 28f; legR = w * 28f }
+            "swim_idle" -> { armL = -28f; armR = -28f; legL = 8f; legR = -8f }
+            "sit" -> { armL = -8f; armR = -8f; legL = -82f; legR = -82f }
+            "tool" -> { armL = 0f; armR = -72f; legL = 0f; legR = 0f }
+            "land" -> { armL = -18f; armR = -18f; legL = 0f; legR = 0f }
+            else -> { armL = 2f * sin(t * 1.7f); armR = -armL; legL = 0f; legR = 0f }
         }
-        val torsoRot = when (mode) { "walk" -> w * 3f; "run" -> w * 5f; "swim", "swim_idle" -> -12f; "sit" -> -4f; else -> 0f }
-        Matrix.rotateM(torso, 0, torsoRot, 0f, 1f, 0f)
-        drawBox(torso, 0f, 0.16f, 0f, 0.72f, 0.82f, 0.38f, floatArrayOf(0.12f, 0.42f, 0.86f))
-        drawBox(torso, 0f, 0.79f, 0f, 0.48f, 0.48f, 0.46f, floatArrayOf(0.91f, 0.76f, 0.61f))
-        drawBox(torso, 0f, 0.91f, 0f, 0.54f, 0.54f, 0.54f, floatArrayOf(0.91f, 0.76f, 0.61f))
-        drawBox(torso, 0f, 0.96f, 0.278f, 0.25f, 0.10f, 0.035f, floatArrayOf(0.16f, 0.16f, 0.18f))
-        val shoulderL = segment(torso, -0.43f, 0.48f, 0.16f, armL, 0f, floatArrayOf(0.91f, 0.76f, 0.61f))
-        segment(shoulderL, 0f, 0.42f, 0.135f, elbowL, 0f, floatArrayOf(0.91f, 0.76f, 0.61f))
-        val shoulderR = segment(torso, 0.43f, 0.48f, 0.16f, armR, 0f, floatArrayOf(0.91f, 0.76f, 0.61f))
-        segment(shoulderR, 0f, 0.42f, 0.135f, elbowR, 0f, floatArrayOf(0.91f, 0.76f, 0.61f))
-        val hipL = segment(torso, -0.19f, -0.40f, 0.22f, legL, 0f, floatArrayOf(0.12f, 0.42f, 0.86f))
-        segment(hipL, 0f, 0.48f, 0.19f, kneeL, 0f, floatArrayOf(0.18f, 0.20f, 0.24f))
-        val hipR = segment(torso, 0.19f, -0.40f, 0.22f, legR, 0f, floatArrayOf(0.12f, 0.42f, 0.86f))
-        segment(hipR, 0f, 0.48f, 0.19f, kneeR, 0f, floatArrayOf(0.18f, 0.20f, 0.24f))
+
+        val torsoRot = when (mode) {
+            "walk" -> w * 3f
+            "run" -> w * 5f
+            "swim", "swim_idle" -> -12f
+            "sit" -> -4f
+            else -> 0f
+        }
+        Matrix.rotateM(rig, 0, torsoRot, 0f, 1f, 0f)
+
+        val blue = floatArrayOf(0.04f, 0.36f, 0.82f)
+        val yellow = floatArrayOf(1.0f, 0.82f, 0.05f)
+        val green = floatArrayOf(0.48f, 0.68f, 0.16f)
+        val black = floatArrayOf(0.035f, 0.035f, 0.025f)
+
+        // Torso and the single rounded-block-style head.
+        drawBox(rig, 0f, 0.16f, 0f, 0.78f, 0.82f, 0.40f, blue)
+        drawBox(rig, 0f, 0.86f, 0f, 0.54f, 0.54f, 0.54f, yellow)
+
+        // Simple original smiley face on the front (+Z) face of the head.
+        drawBox(rig, -0.105f, 0.91f, 0.276f, 0.035f, 0.105f, 0.012f, black)
+        drawBox(rig, 0.105f, 0.91f, 0.276f, 0.035f, 0.105f, 0.012f, black)
+        drawBox(rig, 0f, 0.785f, 0.279f, 0.20f, 0.025f, 0.012f, black)
+        drawBox(rig, -0.105f, 0.81f, 0.279f, 0.035f, 0.055f, 0.012f, black)
+        drawBox(rig, 0.105f, 0.81f, 0.279f, 0.035f, 0.055f, 0.012f, black)
+
+        // Classic block arms: one continuous yellow part per side.
+        drawLimb(rig, -0.54f, 0.48f, 0.34f, 0.82f, armL, yellow)
+        drawLimb(rig, 0.54f, 0.48f, 0.34f, 0.82f, armR, yellow)
+
+        // Separate green legs with independent hip pivots.
+        drawLimb(rig, -0.20f, -0.40f, 0.36f, 0.82f, legL, green)
+        drawLimb(rig, 0.20f, -0.40f, 0.36f, 0.82f, legR, green)
+    }
+
+    private fun drawLimb(parent: FloatArray, x: Float, y: Float, width: Float, length: Float, angle: Float, color: FloatArray) {
+        val joint = parent.copyOf()
+        Matrix.translateM(joint, 0, x, y, 0f)
+        Matrix.rotateM(joint, 0, angle, 1f, 0f, 0f)
+        val part = joint.copyOf()
+        Matrix.translateM(part, 0, 0f, -length * 0.5f, 0f)
+        drawBox(part, 0f, 0f, 0f, width, length, 0.38f, color)
     }
 
     private fun segment(parent: FloatArray, x: Float, y: Float, length: Float, angleX: Float, angleZ: Float, color: FloatArray): FloatArray {
